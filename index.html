@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бидний альбом</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;1,400&family=Playfair+Display:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2a0f1f;--paper:#f7e8e2;--muted:#c9a9b6;--rose:#e8718d}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#4d1c36,var(--bg) 60%) fixed;color:var(--paper);font-family:Lora,Georgia,serif;min-height:100vh;padding:40px 16px 72px}
+header{text-align:center;max-width:640px;margin:0 auto 36px}
+h1{font-family:'Playfair Display',Georgia,serif;font-weight:800;font-size:clamp(34px,8vw,56px);line-height:1.1;margin:0 0 10px}
+header p{color:var(--muted);margin:0;font-style:italic}
+.grid{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:28px 22px}
+.pol{background:var(--paper);color:#3b1a2b;padding:10px 10px 14px;border:0;font:inherit;cursor:pointer;text-align:left;box-shadow:0 8px 20px rgba(0,0,0,.35);transition:transform .2s}
+.pol:nth-child(3n+1){transform:rotate(-2deg)}
+.pol:nth-child(3n+2){transform:rotate(1.5deg)}
+.pol:nth-child(3n){transform:rotate(-.8deg)}
+.pol:hover,.pol:focus-visible{transform:rotate(0) scale(1.04);outline:none}
+.pol:focus-visible{box-shadow:0 0 0 3px var(--rose)}
+.ph{aspect-ratio:1;width:100%;object-fit:cover;display:block;background:linear-gradient(135deg,#e9b6c4,#c98aa0);}
+.ph.empty{display:grid;place-items:center;color:#fff;font-size:14px}
+.cap{margin:10px 2px 0;font-size:15px}
+.cap small{display:block;color:#8a5a6e}
+#lb{position:fixed;inset:0;background:rgba(20,6,13,.94);display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px;z-index:5}
+#lb.on{display:flex}
+#lb .big{max-width:min(92vw,760px);max-height:68vh;width:100%;object-fit:contain;border-radius:6px}
+#lb .big.empty{aspect-ratio:4/3;display:grid;place-items:center;background:linear-gradient(135deg,#e9b6c4,#c98aa0);color:#fff}
+#lb p{max-width:560px;text-align:center;margin:16px 0 0;font-size:18px}
+#lb p small{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.nav{position:absolute;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--paper);font-size:44px;cursor:pointer;padding:12px}
+.nav:focus-visible,.x:focus-visible{outline:2px solid var(--rose)}
+.prev{left:6px}.next{right:6px}
+.x{position:absolute;top:10px;right:14px;background:none;border:0;color:var(--paper);font-size:34px;cursor:pointer}
+#fall{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+header,.grid{position:relative;z-index:1}
+</style>
+</head>
+<body>
+<canvas id="fall" aria-hidden="true"></canvas>
+<header>
+  <h1 id="t"></h1>
+  <p id="s"></p>
+</header>
+<div class="grid" id="g"></div>
+<div id="lb" role="dialog" aria-modal="true">
+  <button class="x" aria-label="Хаах">×</button>
+  <button class="nav prev" aria-label="Өмнөх">‹</button>
+  <div id="stage"></div>
+  <button class="nav next" aria-label="Дараах">›</button>
+</div>
+<script>
+// ===== ЭНД ӨӨРЧИЛНӨ =====
+var TITLE = "Бидний түүх";
+var SUBTITLE = "Чамтай хамт өнгөрүүлсэн хамгийн сайхан мөчүүд";
+var PHOTOS = [
+ {src:"1.jpg", caption:"Улсын аваргын дараа", date:"2026 он 11.06"},
+ {src:"2.jpg", caption:"Улсын аваргын өмнө", date:"2026 он 11.03"},
+ {src:"3.jpg", caption:"Анх PC орсон өдөр", date:"2026 он 11.04"},
+ {src:"4.jpg", caption:"Анх кино үзсэн өдөр", date:"2026 он 08.31"},
+ {src:"5.jpg", caption:"Анх анхны өдөр", date:"2026 он 07.19"},
+ {src:"6.jpg", caption:"Цуг кино үзсэн өдөр", date:"2026 он 10.06"},
+ {src:"7.jpg", caption:"Хайрын төрсөн өдөр", date:"2026 он 08.09"},
+ {src:"8.jpg", caption:"Воганд цуг явсан нь", date:"2026 он 11.08"}
+];
+// ========================
+document.getElementById('t').textContent=TITLE;
+document.getElementById('s').textContent=SUBTITLE;
+var g=document.getElementById('g'),lb=document.getElementById('lb'),stage=document.getElementById('stage'),cur=0;
+function img(p,cls){
+  if(p.src){var i=document.createElement('img');i.src=p.src;i.alt=p.caption;i.className=cls;return i;}
+  var d=document.createElement('div');d.className=cls+' empty';d.textContent='Зураг энд орно';return d;
+}
+PHOTOS.forEach(function(p,i){
+  var b=document.createElement('button');b.className='pol';
+  b.appendChild(img(p,'ph'));
+  var c=document.createElement('div');c.className='cap';
+  c.textContent=p.caption;
+  if(p.date){var s=document.createElement('small');s.textContent=p.date;c.appendChild(s);}
+  b.appendChild(c);b.onclick=function(){show(i);};g.appendChild(b);
+});
+function show(i){
+  cur=(i+PHOTOS.length)%PHOTOS.length;var p=PHOTOS[cur];
+  stage.innerHTML='';stage.style.textAlign='center';
+  stage.appendChild(img(p,'big'));
+  var t=document.createElement('p');t.textContent=p.caption;
+  if(p.date){var s=document.createElement('small');s.textContent=p.date;t.appendChild(s);}
+  stage.appendChild(t);lb.classList.add('on');
+}
+function close(){lb.classList.remove('on');}
+lb.querySelector('.x').onclick=close;
+lb.querySelector('.prev').onclick=function(){show(cur-1);};
+lb.querySelector('.next').onclick=function(){show(cur+1);};
+lb.onclick=function(e){if(e.target===lb)close();};
+document.addEventListener('keydown',function(e){
+  if(!lb.classList.contains('on'))return;
+  if(e.key==='Escape')close();
+  if(e.key==='ArrowLeft')show(cur-1);
+  if(e.key==='ArrowRight')show(cur+1);
+});
+
+// ===== УНАДАГ ЦЭЦГҮҮД =====
+(function(){
+  var cv=document.getElementById('fall'),cx=cv.getContext('2d'),W,H,dpr=Math.min(window.devicePixelRatio||1,2);
+  var COLORS=['#e8718d','#f4a3b5','#fbd0da','#f7c531','#ffffff','#c4203f'];
+  var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var COUNT=still?0:Math.round(Math.min(34,Math.max(16,window.innerWidth/38)));
+  function size(){W=window.innerWidth;H=window.innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);}
+  size();window.addEventListener('resize',size);
+  function mk(top){return{x:Math.random()*W,y:top?-30-Math.random()*H*0.3:Math.random()*H,r:9+Math.random()*13,
+    v:0.5+Math.random()*0.9,amp:15+Math.random()*30,ph:Math.random()*6.28,sp:0.008+Math.random()*0.014,
+    a:Math.random()*6.28,da:(Math.random()-.5)*0.03,c:COLORS[Math.floor(Math.random()*COLORS.length)],
+    n:5+Math.floor(Math.random()*2),al:0.55+Math.random()*0.4};}
+  var F=[];for(var i=0;i<COUNT;i++)F.push(mk(false));
+  function draw(f){
+    cx.save();cx.translate(f.bx,f.y);cx.rotate(f.a);cx.globalAlpha=f.al;cx.fillStyle=f.c;
+    for(var k=0;k<f.n;k++){cx.rotate(6.2832/f.n);cx.beginPath();cx.ellipse(0,-f.r*0.55,f.r*0.32,f.r*0.55,0,0,6.2832);cx.fill();}
+    cx.globalAlpha=1;cx.fillStyle='#ffd27a';cx.beginPath();cx.arc(0,0,f.r*0.2,0,6.2832);cx.fill();
+    cx.restore();
+  }
+  function tick(){
+    cx.clearRect(0,0,W,H);
+    for(var i=0;i<F.length;i++){var f=F[i];
+      f.y+=f.v;f.ph+=f.sp*6;f.a+=f.da;f.bx=f.x+Math.sin(f.ph)*f.amp;
+      if(f.y>H+30)F[i]=mk(true);else draw(f);}
+    requestAnimationFrame(tick);
+  }
+  if(COUNT)tick();
+})();
+</script>
+</body>
+</html>
